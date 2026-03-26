@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoamSpend — AI Expense Tracker for Digital Nomads</title>
+    <meta name="description" content="Snap receipts, track every currency, file taxes effortlessly. On-device AI expense tracking built for digital nomads. One payment, lifetime access.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #060B14;
+            --surface: #0F1A2E;
+            --surface2: #142236;
+            --surface3: #1A2B44;
+            --teal: #00D4AA;
+            --teal-dark: #00B894;
+            --gold: #FFB84D;
+            --coral: #FF6B5A;
+            --blue: #4DA0FF;
+            --purple: #A78BFA;
+            --text-primary: #F0F4F8;
+            --text-secondary: #B8C4D6;
+            --text-muted: #6B7A92;
+            --glass-bg: rgba(15, 26, 46, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.06);
+            --glass-highlight: rgba(255, 255, 255, 0.03);
+        }
+
+        html {
+            scroll-behavior: smooth;
+            background: var(--bg);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, sans-serif;
+            overflow-x: hidden;
+        }
+
+        body {
+            background: var(--bg);
+            overflow-x: hidden;
+        }
+
+        /* ═══════ PARTICLE CANVAS ═══════ */
+        #particle-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ═══════ NAV ═══════ */
+        nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 100;
+            padding: 20px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            backdrop-filter: blur(20px) saturate(1.5);
+            -webkit-backdrop-filter: blur(20px) saturate(1.5);
+            background: rgba(6, 11, 20, 0.7);
+            border-bottom: 1px solid var(--glass-border);
+            transition: all 0.4s ease;
+        }
+
+        nav.scrolled {
+            padding: 14px 40px;
+            background: rgba(6, 11, 20, 0.92);
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .nav-logo-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 0 20px rgba(0, 212, 170, 0.3);
+        }
+
+        .nav-logo-text {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: var(--text-primary);
+        }
+
+        .nav-logo-text span { color: var(--teal); }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 32px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .nav-links a:hover { color: var(--teal); }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px; left: 0; right: 0;
+            height: 2px;
+            background: var(--teal);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .nav-links a:hover::after { transform: scaleX(1); }
+
+        .nav-cta {
+            padding: 10px 24px;
+            background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+            border: none;
+            border-radius: 12px;
+            color: var(--bg);
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            box-shadow: 0 0 20px rgba(0, 212, 170, 0.2);
+        }
+
+        .nav-cta:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(0, 212, 170, 0.4);
+        }
+
+        /* ═══════ HERO ═══════ */
+        .hero {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 120px 40px 80px;
+            z-index: 1;
+        }
+
+        .hero-glow {
+            position: absolute;
+            width: 800px; height: 800px;
+            background: radial-gradient(circle, rgba(0, 212, 170, 0.08) 0%, transparent 70%);
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .hero-glow-gold {
+            position: absolute;
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(255, 184, 77, 0.05) 0%, transparent 70%);
+            top: 30%; right: 10%;
+            pointer-events: none;
+        }
+
+        .hero-content {
+            max-width: 1200px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            align-items: center;
+        }
+
+        .hero-text {
+            opacity: 0;
+            transform: translateY(40px);
+            animation: fadeUp 0.8s ease forwards;
+            animation-delay: 0.3s;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(0, 212, 170, 0.1);
+            border: 1px solid rgba(0, 212, 170, 0.2);
+            border-radius: 100px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--teal);
+            margin-bottom: 24px;
+        }
+
+        .hero-badge-dot {
+            width: 8px; height: 8px;
+            background: var(--teal);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .hero-title {
+            font-size: clamp(42px, 5vw, 64px);
+            font-weight: 900;
+            line-height: 1.05;
+            letter-spacing: -0.04em;
+            margin-bottom: 24px;
+        }
+
+        .hero-title .gradient-text {
+            background: linear-gradient(135deg, var(--teal), var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: 18px;
+            line-height: 1.7;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            max-width: 480px;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 32px;
+            background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+            border: none;
+            border-radius: 14px;
+            color: var(--bg);
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            box-shadow: 0 4px 24px rgba(0, 212, 170, 0.3), 0 0 60px rgba(0, 212, 170, 0.1);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 32px rgba(0, 212, 170, 0.4), 0 0 80px rgba(0, 212, 170, 0.15);
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 32px;
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--teal);
+            color: var(--teal);
+            background: rgba(0, 212, 170, 0.05);
+        }
+
+        .hero-stats {
+            display: flex;
+            gap: 40px;
+            margin-top: 48px;
+            padding-top: 32px;
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .hero-stat-value {
+            font-size: 28px;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            color: var(--teal);
+        }
+
+        .hero-stat-label {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* ═══════ PHONE MOCKUP ═══════ */
+        .hero-phone {
+            display: flex;
+            justify-content: center;
+            perspective: 1200px;
+            opacity: 0;
+            transform: translateY(40px);
+            animation: fadeUp 0.8s ease forwards;
+            animation-delay: 0.6s;
+        }
+
+        .phone-frame {
+            width: 280px;
+            height: 580px;
+            background: linear-gradient(145deg, #1a1a2e, #0d0d1a);
+            border-radius: 40px;
+            padding: 12px;
+            box-shadow:
+                0 0 0 1px rgba(255,255,255,0.1),
+                0 20px 60px rgba(0,0,0,0.5),
+                0 0 100px rgba(0, 212, 170, 0.1),
+                inset 0 1px 0 rgba(255,255,255,0.05);
+            position: relative;
+            transform: rotateY(-8deg) rotateX(3deg);
+            transition: transform 0.6s ease;
+            animation: phoneFloat 6s ease-in-out infinite;
+        }
+
+        .phone-frame:hover {
+            transform: rotateY(0deg) rotateX(0deg);
+        }
+
+        .phone-notch {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 28px;
+            background: #000;
+            border-radius: 0 0 16px 16px;
+            z-index: 10;
+        }
+
+        .phone-screen {
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            border-radius: 30px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Mini dashboard inside phone */
+        .mini-dashboard {
+            padding: 48px 16px 16px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .mini-greeting {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .mini-greeting strong {
+            color: var(--text-primary);
+            font-size: 14px;
+            display: block;
+            margin-top: 2px;
+        }
+
+        .mini-balance-card {
+            background: linear-gradient(135deg, rgba(0, 212, 170, 0.08), rgba(167, 139, 250, 0.05));
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mini-balance-card::before {
+            content: '';
+            position: absolute;
+            top: -20px; right: -20px;
+            width: 80px; height: 80px;
+            background: radial-gradient(circle, rgba(0, 212, 170, 0.15), transparent);
+            border-radius: 50%;
+        }
+
+        .mini-balance-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .mini-balance-amount {
+            font-size: 28px;
+            font-weight: 900;
+            letter-spacing: -0.04em;
+            margin-top: 4px;
+            background: linear-gradient(135deg, var(--text-primary), var(--teal));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .mini-trend {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+            color: var(--teal);
+            margin-top: 4px;
+        }
+
+        .mini-currencies {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .mini-currency-pill {
+            padding: 4px 8px;
+            background: var(--surface2);
+            border-radius: 8px;
+            font-size: 9px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .mini-budgets {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .mini-budget-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .mini-ring {
+            width: 48px; height: 48px;
+            margin: 0 auto 6px;
+            position: relative;
+        }
+
+        .mini-ring svg { transform: rotate(-90deg); }
+
+        .mini-ring-label {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .mini-budget-title {
+            font-size: 9px;
+            color: var(--text-muted);
+        }
+
+        .mini-expenses {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .mini-section-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .mini-expense-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            background: var(--surface);
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .mini-expense-icon {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .mini-expense-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .mini-expense-name {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .mini-expense-meta {
+            font-size: 9px;
+            color: var(--text-muted);
+        }
+
+        .mini-expense-amount {
+            text-align: right;
+        }
+
+        .mini-expense-usd {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .mini-expense-local {
+            font-size: 9px;
+            color: var(--text-muted);
+        }
+
+        .mini-tab-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 8px 0 4px;
+            border-top: 1px solid var(--glass-border);
+            margin-top: auto;
+        }
+
+        .mini-tab {
+            font-size: 16px;
+            opacity: 0.4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .mini-tab.active { opacity: 1; }
+
+        .mini-tab-label {
+            font-size: 8px;
+            color: var(--text-muted);
+        }
+
+        .mini-tab.active .mini-tab-label { color: var(--teal); }
+
+        .mini-tab-fab {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: var(--bg);
+            margin-top: -16px;
+            box-shadow: 0 4px 16px rgba(0, 212, 170, 0.4);
+        }
+
+        /* ═══════ FEATURES ═══════ */
+        .section {
+            position: relative;
+            z-index: 1;
+            padding: 120px 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--teal);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: clamp(32px, 4vw, 48px);
+            font-weight: 900;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+            margin-bottom: 20px;
+        }
+
+        .section-subtitle {
+            font-size: 18px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            max-width: 600px;
+            margin-bottom: 64px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .feature-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 36px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s ease;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--glass-highlight), transparent);
+        }
+
+        .feature-card::after {
+            content: '';
+            position: absolute;
+            top: -50%; right: -50%;
+            width: 100%; height: 100%;
+            background: radial-gradient(circle, var(--glass-highlight), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255,255,255,0.1);
+        }
+
+        .feature-card:hover::after { opacity: 1; }
+
+        .feature-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .feature-icon {
+            width: 56px; height: 56px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .feature-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .feature-desc {
+            font-size: 14px;
+            line-height: 1.7;
+            color: var(--text-secondary);
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ═══════ HOW IT WORKS ═══════ */
+        .steps-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 32px;
+            position: relative;
+        }
+
+        .steps-container::before {
+            content: '';
+            position: absolute;
+            top: 48px;
+            left: 16.66%;
+            right: 16.66%;
+            height: 2px;
+            background: linear-gradient(90deg, var(--teal), var(--gold), var(--purple));
+            opacity: 0.3;
+        }
+
+        .step-card {
+            text-align: center;
+            position: relative;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .step-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .step-number {
+            width: 96px; height: 96px;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            margin: 0 auto 24px;
+            position: relative;
+        }
+
+        .step-number::after {
+            content: attr(data-num);
+            position: absolute;
+            top: -8px; right: -8px;
+            width: 28px; height: 28px;
+            background: var(--teal);
+            border-radius: 50%;
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .step-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .step-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+
+        /* ═══════ COMPARISON ═══════ */
+        .comparison-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .comparison-table thead th {
+            padding: 20px 24px;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: left;
+            border-bottom: 1px solid var(--glass-border);
+            color: var(--text-muted);
+        }
+
+        .comparison-table thead th:first-child { width: 240px; }
+
+        .comparison-table thead th.highlight {
+            color: var(--teal);
+            background: rgba(0, 212, 170, 0.05);
+            position: relative;
+        }
+
+        .comparison-table thead th.highlight::before {
+            content: 'BEST VALUE';
+            position: absolute;
+            top: -1px; left: 24px;
+            padding: 4px 10px;
+            background: var(--teal);
+            color: var(--bg);
+            font-size: 9px;
+            font-weight: 800;
+            border-radius: 0 0 6px 6px;
+            letter-spacing: 0.08em;
+        }
+
+        .comparison-table tbody td {
+            padding: 16px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .comparison-table tbody tr:last-child td { border-bottom: none; }
+
+        .comparison-table tbody td.highlight {
+            background: rgba(0, 212, 170, 0.03);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .comparison-table .feature-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .check { color: var(--teal); font-size: 18px; }
+        .cross { color: var(--coral); opacity: 0.5; }
+        .partial { color: var(--gold); font-size: 18px; }
+
+        /* ═══════ PRICING ═══════ */
+        .pricing-hero {
+            text-align: center;
+            max-width: 640px;
+            margin: 0 auto;
+        }
+
+        .price-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 212, 170, 0.15);
+            border-radius: 24px;
+            padding: 48px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            max-width: 480px;
+            margin: 48px auto 0;
+        }
+
+        .price-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle at top center, rgba(0, 212, 170, 0.08), transparent 60%);
+            pointer-events: none;
+        }
+
+        .price-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .price-amount {
+            font-size: 64px;
+            font-weight: 900;
+            letter-spacing: -0.04em;
+            color: var(--teal);
+            line-height: 1;
+        }
+
+        .price-period {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        .price-divider {
+            width: 60px;
+            height: 2px;
+            background: linear-gradient(90deg, var(--teal), var(--gold));
+            margin: 28px auto;
+            border-radius: 1px;
+        }
+
+        .price-features {
+            list-style: none;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 32px;
+        }
+
+        .price-features li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 15px;
+            color: var(--text-secondary);
+        }
+
+        .price-features li::before {
+            content: '✓';
+            color: var(--teal);
+            font-weight: 700;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .price-savings {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: rgba(255, 184, 77, 0.1);
+            border: 1px solid rgba(255, 184, 77, 0.2);
+            border-radius: 100px;
+            color: var(--gold);
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 20px;
+        }
+
+        /* ═══════ PRIVACY SECTION ═══════ */
+        .privacy-banner {
+            display: flex;
+            align-items: center;
+            gap: 40px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 48px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .privacy-banner::before {
+            content: '';
+            position: absolute;
+            top: 0; right: 0;
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(0, 212, 170, 0.05), transparent);
+            pointer-events: none;
+        }
+
+        .privacy-icon-large {
+            font-size: 72px;
+            flex-shrink: 0;
+        }
+
+        .privacy-title {
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .privacy-desc {
+            font-size: 16px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .privacy-badges {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .privacy-badge {
+            padding: 8px 14px;
+            background: var(--surface2);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* ═══════ FAQ ═══════ */
+        .faq-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .faq-item {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: border-color 0.3s;
+        }
+
+        .faq-item:hover { border-color: rgba(255,255,255,0.1); }
+
+        .faq-question {
+            padding: 24px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .faq-chevron {
+            color: var(--text-muted);
+            transition: transform 0.3s;
+            font-size: 12px;
+        }
+
+        .faq-item.open .faq-chevron { transform: rotate(180deg); }
+
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.4s ease;
+        }
+
+        .faq-item.open .faq-answer {
+            max-height: 200px;
+        }
+
+        .faq-answer-inner {
+            padding: 0 24px 24px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        /* ═══════ FINAL CTA ═══════ */
+        .final-cta {
+            text-align: center;
+            padding: 120px 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .final-cta-glow {
+            position: absolute;
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(0, 212, 170, 0.1), transparent 70%);
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .final-cta-title {
+            font-size: clamp(36px, 4vw, 56px);
+            font-weight: 900;
+            letter-spacing: -0.04em;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .final-cta-sub {
+            font-size: 18px;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ═══════ FOOTER ═══════ */
+        footer {
+            position: relative;
+            z-index: 1;
+            border-top: 1px solid var(--glass-border);
+            padding: 48px 40px;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .footer-text {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 24px;
+        }
+
+        .footer-links a {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-links a:hover { color: var(--teal); }
+
+        /* ═══════ ANIMATIONS ═══════ */
+        @keyframes fadeUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        @keyframes phoneFloat {
+            0%, 100% { transform: rotateY(-8deg) rotateX(3deg) translateY(0); }
+            50% { transform: rotateY(-8deg) rotateX(3deg) translateY(-12px); }
+        }
+
+        @keyframes ringFill {
+            from { stroke-dashoffset: var(--ring-circumference); }
+        }
+
+        /* ═══════ COUNTER ANIMATION ═══════ */
+        .counter-animate {
+            display: inline-block;
+        }
+
+        /* ═══════ SCROLL REVEALS ═══════ */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ═══════ RESPONSIVE ═══════ */
+        @media (max-width: 1024px) {
+            .hero-content { grid-template-columns: 1fr; text-align: center; gap: 48px; }
+            .hero-subtitle { margin-left: auto; margin-right: auto; }
+            .hero-actions { justify-content: center; }
+            .hero-stats { justify-content: center; }
+            .hero-phone { margin-top: 20px; }
+            .features-grid { grid-template-columns: 1fr 1fr; }
+            .steps-container { grid-template-columns: 1fr; gap: 48px; }
+            .steps-container::before { display: none; }
+            .faq-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            nav { padding: 14px 16px; }
+            .nav-links { display: none; }
+            .nav-cta { padding: 8px 18px; font-size: 13px; }
+            .nav-logo-text { font-size: 17px; }
+
+            .hero { padding: 90px 16px 50px; min-height: auto; }
+            .hero-content { gap: 36px; }
+            .hero-title { font-size: 36px; }
+            .hero-subtitle { font-size: 16px; margin-bottom: 28px; }
+            .hero-badge { font-size: 12px; padding: 6px 12px; }
+
+            .hero-actions { flex-direction: column; gap: 12px; width: 100%; }
+            .btn-primary, .btn-secondary { width: 100%; justify-content: center; padding: 14px 24px; font-size: 15px; }
+
+            .hero-stats { flex-direction: row; gap: 20px; text-align: center; flex-wrap: wrap; justify-content: center; margin-top: 32px; padding-top: 24px; }
+            .hero-stat-value { font-size: 22px; }
+            .hero-stat-label { font-size: 11px; }
+
+            /* Phone scales down nicely on mobile */
+            .phone-frame {
+                width: 220px; height: 460px;
+                border-radius: 32px; padding: 8px;
+                transform: rotateY(0deg) rotateX(0deg);
+            }
+            .phone-notch { width: 100px; height: 24px; top: 8px; }
+            .phone-screen { border-radius: 26px; }
+            .mini-dashboard { padding: 38px 12px 10px; gap: 8px; }
+            .mini-balance-amount { font-size: 22px; }
+            .mini-expense-row { padding: 6px; }
+            .mini-expense-icon { width: 28px; height: 28px; font-size: 12px; border-radius: 7px; }
+            .mini-expense-name { font-size: 10px; }
+            .mini-expense-meta { font-size: 8px; }
+            .mini-expense-usd { font-size: 10px; }
+            .mini-expense-local { font-size: 8px; }
+            .mini-ring { width: 40px; height: 40px; }
+            .mini-ring svg { width: 40px; height: 40px; }
+            .mini-tab-fab { width: 34px; height: 34px; border-radius: 10px; font-size: 16px; margin-top: -12px; }
+
+            @keyframes phoneFloat {
+                0%, 100% { transform: rotateY(0deg) rotateX(0deg) translateY(0); }
+                50% { transform: rotateY(0deg) rotateX(0deg) translateY(-8px); }
+            }
+
+            .section { padding: 64px 16px; }
+            .section-title { font-size: 28px; margin-bottom: 14px; }
+            .section-subtitle { font-size: 15px; margin-bottom: 40px; }
+            .section-label { font-size: 11px; }
+
+            .features-grid { grid-template-columns: 1fr; gap: 16px; }
+            .feature-card { padding: 24px; border-radius: 16px; }
+            .feature-icon { width: 48px; height: 48px; font-size: 24px; border-radius: 12px; margin-bottom: 14px; }
+            .feature-title { font-size: 16px; }
+            .feature-desc { font-size: 13px; }
+
+            .step-number { width: 72px; height: 72px; border-radius: 20px; font-size: 32px; }
+            .step-title { font-size: 18px; }
+            .step-desc { font-size: 13px; }
+
+            .comparison-table { font-size: 11px; border-radius: 14px; }
+            .comparison-table thead th { padding: 12px 10px; font-size: 11px; }
+            .comparison-table thead th.highlight::before { font-size: 8px; padding: 3px 6px; left: 10px; }
+            .comparison-table tbody td { padding: 10px; font-size: 12px; }
+            .comparison-table thead th:first-child { width: 100px; }
+
+            .privacy-banner { flex-direction: column; text-align: center; padding: 28px 20px; gap: 24px; border-radius: 16px; }
+            .privacy-icon-large { font-size: 52px; }
+            .privacy-title { font-size: 20px; }
+            .privacy-desc { font-size: 14px; }
+            .privacy-badges { justify-content: center; }
+            .privacy-badge { font-size: 11px; padding: 6px 10px; }
+
+            .price-card { padding: 32px 24px; border-radius: 20px; }
+            .price-amount { font-size: 52px; }
+            .price-features li { font-size: 14px; }
+
+            .faq-grid { grid-template-columns: 1fr; gap: 12px; }
+            .faq-question { padding: 18px 16px; font-size: 14px; }
+            .faq-answer-inner { padding: 0 16px 18px; font-size: 13px; }
+
+            .final-cta { padding: 80px 20px; }
+            .final-cta-title { font-size: 30px; }
+            .final-cta-sub { font-size: 15px; }
+
+            .footer-content { flex-direction: column; gap: 16px; text-align: center; }
+            footer { padding: 32px 16px; }
+
+            .ticker-item { font-size: 12px; gap: 8px; }
+            .ticker-flag { font-size: 16px; }
+        }
+
+        /* Extra small phones */
+        @media (max-width: 380px) {
+            .hero-title { font-size: 30px; }
+            .phone-frame { width: 200px; height: 420px; }
+            .price-amount { font-size: 44px; }
+            .hero-stats { gap: 16px; }
+            .hero-stat-value { font-size: 20px; }
+        }
+
+        /* ═══════ NOMAD TICKER ═══════ */
+        .ticker-wrap {
+            position: relative;
+            z-index: 1;
+            overflow: hidden;
+            padding: 20px 0;
+            border-top: 1px solid var(--glass-border);
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .ticker {
+            display: flex;
+            gap: 48px;
+            animation: tickerScroll 30s linear infinite;
+            width: max-content;
+        }
+
+        .ticker-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            font-weight: 500;
+        }
+
+        .ticker-flag {
+            font-size: 20px;
+        }
+
+        .ticker-amount {
+            color: var(--teal);
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        @keyframes tickerScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ═══════ PARTICLE BACKGROUND ═══════ -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- ═══════ NAV ═══════ -->
+    <nav>
+        <a href="#" class="nav-logo">
+            <div class="nav-logo-icon">R</div>
+            <div class="nav-logo-text">Roam<span>Spend</span></div>
+        </a>
+        <ul class="nav-links">
+            <li><a href="#features">Features</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#compare">Compare</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+            <li><a href="#faq">FAQ</a></li>
+        </ul>
+        <a href="#pricing" class="nav-cta">Get RoamSpend</a>
+    </nav>
+
+    <!-- ═══════ HERO ═══════ -->
+    <section class="hero">
+        <div class="hero-glow"></div>
+        <div class="hero-glow-gold"></div>
+        <div class="hero-content">
+            <div class="hero-text">
+                <div class="hero-badge">
+                    <div class="hero-badge-dot"></div>
+                    100% On-Device AI
+                </div>
+                <h1 class="hero-title">
+                    Snap. Track.<br>
+                    <span class="gradient-text">File Taxes.</span>
+                </h1>
+                <p class="hero-subtitle">
+                    The AI expense tracker built for digital nomads. Scan receipts in any language, track every currency, and let AI handle your tax season. All on your device. Always private.
+                </p>
+                <div class="hero-actions">
+                    <a href="#pricing" class="btn-primary">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                        Download on App Store
+                    </a>
+                    <a href="#how-it-works" class="btn-secondary">
+                        See How It Works
+                    </a>
+                </div>
+                <div class="hero-stats">
+                    <div>
+                        <div class="hero-stat-value counter-animate" data-target="180" data-suffix="+">0+</div>
+                        <div class="hero-stat-label">Currencies supported</div>
+                    </div>
+                    <div>
+                        <div class="hero-stat-value counter-animate" data-target="96" data-suffix="%">0%</div>
+                        <div class="hero-stat-label">Cheaper than Expensify</div>
+                    </div>
+                    <div>
+                        <div class="hero-stat-value">$6.99</div>
+                        <div class="hero-stat-label">One-time. Forever.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hero-phone">
+                <div class="phone-frame">
+                    <div class="phone-notch"></div>
+                    <div class="phone-screen">
+                        <div class="mini-dashboard">
+                            <div class="mini-greeting">
+                                Good morning
+                                <strong>Lisbon, Portugal 🇵🇹</strong>
+                            </div>
+                            <div class="mini-balance-card">
+                                <div class="mini-balance-label">🇺🇸 Total Spent · March</div>
+                                <div class="mini-balance-amount">$2,847.32</div>
+                                <div class="mini-trend">↓ 12% vs last month</div>
+                                <div class="mini-currencies">
+                                    <span class="mini-currency-pill">🇪🇺 €1,240</span>
+                                    <span class="mini-currency-pill">🇬🇧 £385</span>
+                                    <span class="mini-currency-pill">🇹🇭 ฿8,200</span>
+                                </div>
+                            </div>
+                            <div class="mini-budgets">
+                                <div class="mini-budget-card">
+                                    <div class="mini-ring">
+                                        <svg width="48" height="48" viewBox="0 0 48 48">
+                                            <circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="4"/>
+                                            <circle cx="24" cy="24" r="20" fill="none" stroke="var(--teal)" stroke-width="4" stroke-dasharray="125.66" stroke-dashoffset="37.7" stroke-linecap="round" class="ring-animated"/>
+                                        </svg>
+                                        <span class="mini-ring-label">70%</span>
+                                    </div>
+                                    <div class="mini-budget-title">Monthly Budget</div>
+                                </div>
+                                <div class="mini-budget-card">
+                                    <div class="mini-ring">
+                                        <svg width="48" height="48" viewBox="0 0 48 48">
+                                            <circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="4"/>
+                                            <circle cx="24" cy="24" r="20" fill="none" stroke="var(--coral)" stroke-width="4" stroke-dasharray="125.66" stroke-dashoffset="50.26" stroke-linecap="round" class="ring-animated"/>
+                                        </svg>
+                                        <span class="mini-ring-label">60%</span>
+                                    </div>
+                                    <div class="mini-budget-title">Dining</div>
+                                </div>
+                            </div>
+                            <div class="mini-expenses">
+                                <div class="mini-section-title">Recent</div>
+                                <div class="mini-expense-row">
+                                    <div class="mini-expense-icon" style="background:rgba(255,107,90,0.12)">🍽️</div>
+                                    <div class="mini-expense-info">
+                                        <div class="mini-expense-name">Time Out Market</div>
+                                        <div class="mini-expense-meta">🇵🇹 Dining · ✦ AI</div>
+                                    </div>
+                                    <div class="mini-expense-amount">
+                                        <div class="mini-expense-usd">$24.50</div>
+                                        <div class="mini-expense-local">€22.80</div>
+                                    </div>
+                                </div>
+                                <div class="mini-expense-row">
+                                    <div class="mini-expense-icon" style="background:rgba(77,160,255,0.12)">🚇</div>
+                                    <div class="mini-expense-info">
+                                        <div class="mini-expense-name">Uber to Alfama</div>
+                                        <div class="mini-expense-meta">🇵🇹 Transport</div>
+                                    </div>
+                                    <div class="mini-expense-amount">
+                                        <div class="mini-expense-usd">$8.40</div>
+                                        <div class="mini-expense-local">€7.80</div>
+                                    </div>
+                                </div>
+                                <div class="mini-expense-row">
+                                    <div class="mini-expense-icon" style="background:rgba(255,184,77,0.12)">☕</div>
+                                    <div class="mini-expense-info">
+                                        <div class="mini-expense-name">Copenhagen Coffee</div>
+                                        <div class="mini-expense-meta">🇵🇹 Coffee · ✦ AI</div>
+                                    </div>
+                                    <div class="mini-expense-amount">
+                                        <div class="mini-expense-usd">$4.20</div>
+                                        <div class="mini-expense-local">€3.90</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mini-tab-bar">
+                                <div class="mini-tab active">
+                                    <span>🏠</span>
+                                    <span class="mini-tab-label">Home</span>
+                                </div>
+                                <div class="mini-tab">
+                                    <span>📋</span>
+                                    <span class="mini-tab-label">Expenses</span>
+                                </div>
+                                <div class="mini-tab">
+                                    <div class="mini-tab-fab">+</div>
+                                </div>
+                                <div class="mini-tab">
+                                    <span>🏛️</span>
+                                    <span class="mini-tab-label">Tax</span>
+                                </div>
+                                <div class="mini-tab">
+                                    <span>✨</span>
+                                    <span class="mini-tab-label">Insights</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ CURRENCY TICKER ═══════ -->
+    <div class="ticker-wrap">
+        <div class="ticker">
+            <div class="ticker-item"><span class="ticker-flag">🇺🇸</span> USD <span class="ticker-amount">$1.00</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇪🇺</span> EUR <span class="ticker-amount">€0.93</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇬🇧</span> GBP <span class="ticker-amount">£0.79</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇯🇵</span> JPY <span class="ticker-amount">¥149.50</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇹🇭</span> THB <span class="ticker-amount">฿34.72</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇲🇽</span> MXN <span class="ticker-amount">$17.15</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇨🇴</span> COP <span class="ticker-amount">$4,120</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇵🇹</span> EUR <span class="ticker-amount">€0.93</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇮🇩</span> IDR <span class="ticker-amount">Rp15,580</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇻🇳</span> VND <span class="ticker-amount">₫24,500</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇬🇪</span> GEL <span class="ticker-amount">₾2.72</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇭🇷</span> EUR <span class="ticker-amount">€0.93</span></div>
+            <!-- Duplicate for seamless scroll -->
+            <div class="ticker-item"><span class="ticker-flag">🇺🇸</span> USD <span class="ticker-amount">$1.00</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇪🇺</span> EUR <span class="ticker-amount">€0.93</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇬🇧</span> GBP <span class="ticker-amount">£0.79</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇯🇵</span> JPY <span class="ticker-amount">¥149.50</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇹🇭</span> THB <span class="ticker-amount">฿34.72</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇲🇽</span> MXN <span class="ticker-amount">$17.15</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇨🇴</span> COP <span class="ticker-amount">$4,120</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇵🇹</span> EUR <span class="ticker-amount">€0.93</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇮🇩</span> IDR <span class="ticker-amount">Rp15,580</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇻🇳</span> VND <span class="ticker-amount">₫24,500</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇬🇪</span> GEL <span class="ticker-amount">₾2.72</span></div>
+            <div class="ticker-item"><span class="ticker-flag">🇭🇷</span> EUR <span class="ticker-amount">€0.93</span></div>
+        </div>
+    </div>
+
+    <!-- ═══════ FEATURES ═══════ -->
+    <section class="section" id="features">
+        <div class="section-label reveal">✦ FEATURES</div>
+        <h2 class="section-title reveal">Everything you need.<br><span class="gradient-text">Nothing you don't.</span></h2>
+        <p class="section-subtitle reveal">Built by nomads, for nomads. Every feature exists because we needed it on the road.</p>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon" style="background: rgba(0, 212, 170, 0.12)">📸</div>
+                <div class="feature-title">AI Receipt Scanning</div>
+                <div class="feature-desc">Point your camera at any receipt in any language. Our on-device AI extracts the amount, currency, merchant, and category instantly. No internet required.</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background: rgba(77, 160, 255, 0.12)">💱</div>
+                <div class="feature-title">180+ Currencies</div>
+                <div class="feature-desc">Every expense converted to your home currency using the purchase-date exchange rate. Not today's rate. The accurate one. Automatically.</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background: rgba(167, 139, 250, 0.12)">🏛️</div>
+                <div class="feature-title">Tax Intelligence</div>
+                <div class="feature-desc">Track days per country, monitor FEIE Physical Presence thresholds, flag tax residency risks. Know your obligations before they surprise you.</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background: rgba(255, 184, 77, 0.12)">📊</div>
+                <div class="feature-title">CPA-Ready Export</div>
+                <div class="feature-desc">Generate professional PDF or CSV reports with country breakdowns, exchange rates, and deductible expenses. Send to your accountant in one tap.</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background: rgba(255, 107, 90, 0.12)">🔒</div>
+                <div class="feature-title">100% Private</div>
+                <div class="feature-desc">Your receipts never leave your phone. No cloud uploads, no third-party servers, no accounts. Just you and your data. Protected by Face ID.</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background: rgba(0, 212, 170, 0.12)">✨</div>
+                <div class="feature-title">AI Insights</div>
+                <div class="feature-desc">Monthly spending narratives, budget ring progress, category breakdowns, and actionable suggestions — all generated from your real data by on-device AI.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ HOW IT WORKS ═══════ -->
+    <section class="section" id="how-it-works">
+        <div style="text-align: center">
+            <div class="section-label reveal">✦ HOW IT WORKS</div>
+            <h2 class="section-title reveal">Three steps. Zero friction.</h2>
+            <p class="section-subtitle reveal" style="margin-left: auto; margin-right: auto">From receipt to tax report in seconds. Here's how.</p>
+        </div>
+
+        <div class="steps-container">
+            <div class="step-card">
+                <div class="step-number" data-num="1" style="background: rgba(0, 212, 170, 0.1); border: 1px solid rgba(0, 212, 170, 0.2);">📸</div>
+                <div class="step-title">Snap the receipt</div>
+                <div class="step-desc">Point your camera at any receipt. AI reads the amount, currency, merchant, and date — even from crumpled Thai street food receipts.</div>
+            </div>
+            <div class="step-card">
+                <div class="step-number" data-num="2" style="background: rgba(255, 184, 77, 0.1); border: 1px solid rgba(255, 184, 77, 0.2);">💱</div>
+                <div class="step-title">Auto-convert & categorize</div>
+                <div class="step-desc">Expenses convert to your home currency using the actual purchase-date rate. AI categorizes and flags deductible items.</div>
+            </div>
+            <div class="step-card">
+                <div class="step-number" data-num="3" style="background: rgba(167, 139, 250, 0.1); border: 1px solid rgba(167, 139, 250, 0.2);">📋</div>
+                <div class="step-title">Export for tax time</div>
+                <div class="step-desc">Generate a CPA-ready PDF with country breakdowns, FEIE progress, and deductions. Tax season goes from dread to done.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ COMPARISON ═══════ -->
+    <section class="section" id="compare">
+        <div style="text-align: center">
+            <div class="section-label reveal">✦ COMPARE</div>
+            <h2 class="section-title reveal">Why nomads switch to <span class="gradient-text">RoamSpend</span></h2>
+            <p class="section-subtitle reveal" style="margin-left: auto; margin-right: auto">The only expense tracker built specifically for the nomad lifestyle.</p>
+        </div>
+
+        <div class="reveal" style="overflow-x: auto">
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Feature</th>
+                        <th class="highlight">RoamSpend</th>
+                        <th>Expensify</th>
+                        <th>TravelSpend</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="feature-name">AI Receipt Scanning</td>
+                        <td class="highlight"><span class="check">✓</span> On-device</td>
+                        <td><span class="check">✓</span> Cloud-based</td>
+                        <td><span class="cross">✕</span></td>
+                    </tr>
+                    <tr>
+                        <td class="feature-name">Multi-Currency</td>
+                        <td class="highlight"><span class="check">✓</span> 180+ currencies</td>
+                        <td><span class="partial">~</span> Limited</td>
+                        <td><span class="check">✓</span> Basic</td>
+                    </tr>
+                    <tr>
+                        <td class="feature-name">Tax Jurisdiction Tracking</td>
+                        <td class="highlight"><span class="check">✓</span> FEIE + residency</td>
+                        <td><span class="cross">✕</span></td>
+                        <td><span class="cross">✕</span></td>
+                    </tr>
+                    <tr>
+                        <td class="feature-name">100% On-Device / Private</td>
+                        <td class="highlight"><span class="check">✓</span></td>
+                        <td><span class="cross">✕</span> Cloud required</td>
+                        <td><span class="partial">~</span> Partial</td>
+                    </tr>
+                    <tr>
+                        <td class="feature-name">CPA-Ready Export</td>
+                        <td class="highlight"><span class="check">✓</span> PDF + CSV</td>
+                        <td><span class="check">✓</span></td>
+                        <td><span class="cross">✕</span></td>
+                    </tr>
+                    <tr>
+                        <td class="feature-name">Price</td>
+                        <td class="highlight" style="color: var(--teal); font-weight: 800">$6.99 once</td>
+                        <td>$60/year</td>
+                        <td>Free (limited)</td>
+                    </tr>
+                    <tr>
+                        <td class="feature-name">3-Year Cost</td>
+                        <td class="highlight" style="color: var(--teal); font-weight: 800">$6.99</td>
+                        <td style="color: var(--coral)">$180</td>
+                        <td>$0 (no features)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ═══════ PRIVACY ═══════ -->
+    <section class="section">
+        <div class="privacy-banner reveal">
+            <div class="privacy-icon-large">🛡️</div>
+            <div>
+                <div class="privacy-title">Your data never leaves your phone.</div>
+                <div class="privacy-desc">
+                    RoamSpend processes everything on-device using Apple's Vision framework. No cloud uploads, no accounts, no tracking. Your financial data stays exactly where it should — with you.
+                </div>
+                <div class="privacy-badges">
+                    <div class="privacy-badge">🔒 Face ID Protected</div>
+                    <div class="privacy-badge">📱 On-Device AI</div>
+                    <div class="privacy-badge">🚫 No Cloud</div>
+                    <div class="privacy-badge">🧹 No Tracking</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ PRICING ═══════ -->
+    <section class="section" id="pricing">
+        <div class="pricing-hero">
+            <div class="section-label reveal">✦ PRICING</div>
+            <h2 class="section-title reveal" style="text-align: center">One price. <span class="gradient-text">Forever yours.</span></h2>
+            <p class="section-subtitle reveal" style="text-align: center; margin-left: auto; margin-right: auto">No subscriptions. No hidden fees. No "premium tiers." Just one payment and everything is unlocked for life.</p>
+
+            <div class="price-card reveal">
+                <span class="price-icon">✦</span>
+                <div class="price-amount">$6.99</div>
+                <div class="price-period">One-time purchase · Lifetime access</div>
+                <div class="price-divider"></div>
+                <ul class="price-features">
+                    <li>Unlimited AI receipt scanning</li>
+                    <li>180+ currencies with historical rates</li>
+                    <li>Tax jurisdiction intelligence & FEIE tracker</li>
+                    <li>CPA-ready PDF & CSV export</li>
+                    <li>AI-powered spending insights</li>
+                    <li>Face ID privacy protection</li>
+                    <li>All future updates included</li>
+                </ul>
+                <a href="#" class="btn-primary" style="width: 100%; justify-content: center; font-size: 18px; padding: 18px;">
+                    Download RoamSpend
+                </a>
+                <div class="price-savings">💰 Save $173 vs Expensify over 3 years</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ FAQ ═══════ -->
+    <section class="section" id="faq">
+        <div style="text-align: center">
+            <div class="section-label reveal">✦ FAQ</div>
+            <h2 class="section-title reveal">Common questions</h2>
+        </div>
+
+        <div class="faq-grid" style="margin-top: 48px">
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFaq(this)">
+                    Does the receipt scanner really work offline?
+                    <span class="faq-chevron">▼</span>
+                </div>
+                <div class="faq-answer">
+                    <div class="faq-answer-inner">Yes. RoamSpend uses Apple's on-device Vision framework for OCR. The AI runs entirely on your iPhone — no internet connection needed. Perfect for scanning receipts in remote areas with no WiFi.</div>
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFaq(this)">
+                    How accurate are the exchange rates?
+                    <span class="faq-chevron">▼</span>
+                </div>
+                <div class="faq-answer">
+                    <div class="faq-answer-inner">We use purchase-date exchange rates (not today's rate), which is what the IRS expects. Rates come from exchangerate.host and are cached on-device. If you're offline, we use the last cached rate and flag it.</div>
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFaq(this)">
+                    What's the FEIE tracker?
+                    <span class="faq-chevron">▼</span>
+                </div>
+                <div class="faq-answer">
+                    <div class="faq-answer-inner">The Foreign Earned Income Exclusion lets Americans abroad exclude up to $130K from federal taxes — if you're outside the US for 330+ days in a 365-day period. RoamSpend tracks your days per country and alerts you when approaching thresholds.</div>
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFaq(this)">
+                    Is there really no subscription?
+                    <span class="faq-chevron">▼</span>
+                </div>
+                <div class="faq-answer">
+                    <div class="faq-answer-inner">Really. $6.99 once, and you own it forever. All features, all future updates. We believe tools for managing your money shouldn't drain your money. The only other purchases are optional tip jars if you love the app.</div>
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFaq(this)">
+                    What happens to my data?
+                    <span class="faq-chevron">▼</span>
+                </div>
+                <div class="faq-answer">
+                    <div class="faq-answer-inner">Your data stays on your device. Period. RoamSpend has no backend, no accounts, no analytics SDKs. Your expenses are stored in SwiftData on your iPhone and nowhere else. You can export everything as JSON anytime.</div>
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFaq(this)">
+                    Can I try it before paying?
+                    <span class="faq-chevron">▼</span>
+                </div>
+                <div class="faq-answer">
+                    <div class="faq-answer-inner">Absolutely. You get 5 free AI scans, 2 currency slots, and basic expense tracking to try everything out. The full unlock gives you unlimited scanning, all 180+ currencies, tax intelligence, AI insights, and CPA export.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ FINAL CTA ═══════ -->
+    <section class="final-cta">
+        <div class="final-cta-glow"></div>
+        <h2 class="final-cta-title reveal">Stop losing receipts.<br><span class="gradient-text">Start living lighter.</span></h2>
+        <p class="final-cta-sub reveal">Join thousands of digital nomads who simplified their finances with RoamSpend.</p>
+        <a href="#pricing" class="btn-primary reveal" style="font-size: 18px; padding: 18px 40px;">
+            Get RoamSpend — $6.99
+        </a>
+    </section>
+
+    <!-- ═══════ FOOTER ═══════ -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-left">
+                <div class="nav-logo-icon" style="width: 28px; height: 28px; font-size: 14px; border-radius: 8px;">R</div>
+                <span class="footer-text">RoamSpend · Built for the road.</span>
+            </div>
+            <div class="footer-links">
+                <a href="/privacy">Privacy Policy</a>
+                <a href="/terms">Terms of Use</a>
+                <a href="mailto:support@roamspend.com">Support</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ═══════ SCRIPTS ═══════ -->
+    <script>
+    // ─── World Travel Route Network ───
+    (function() {
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        let W, H;
+
+        // Real-world cities mapped to normalized screen coordinates (x: 0-1, y: 0-1)
+        // Mercator-ish projection centered for visual balance
+        const cities = [
+            { name: 'Lisbon',    nx: 0.42, ny: 0.32, hue: 165, size: 1.0 },
+            { name: 'London',    nx: 0.44, ny: 0.25, hue: 165, size: 0.9 },
+            { name: 'Paris',     nx: 0.46, ny: 0.27, hue: 38,  size: 0.8 },
+            { name: 'Berlin',    nx: 0.50, ny: 0.24, hue: 165, size: 0.7 },
+            { name: 'Barcelona', nx: 0.44, ny: 0.33, hue: 38,  size: 0.7 },
+            { name: 'Istanbul',  nx: 0.55, ny: 0.33, hue: 250, size: 0.8 },
+            { name: 'Dubai',     nx: 0.62, ny: 0.42, hue: 38,  size: 0.9 },
+            { name: 'Bangkok',   nx: 0.74, ny: 0.50, hue: 165, size: 1.0 },
+            { name: 'Bali',      nx: 0.79, ny: 0.60, hue: 250, size: 0.9 },
+            { name: 'Tokyo',     nx: 0.85, ny: 0.32, hue: 0,   size: 0.8 },
+            { name: 'Seoul',     nx: 0.82, ny: 0.30, hue: 165, size: 0.6 },
+            { name: 'NYC',       nx: 0.22, ny: 0.30, hue: 38,  size: 1.0 },
+            { name: 'Miami',     nx: 0.20, ny: 0.42, hue: 0,   size: 0.7 },
+            { name: 'Mexico City', nx: 0.14, ny: 0.48, hue: 250, size: 0.8 },
+            { name: 'Medellin',  nx: 0.18, ny: 0.55, hue: 165, size: 0.9 },
+            { name: 'Buenos Aires', nx: 0.24, ny: 0.78, hue: 38, size: 0.7 },
+            { name: 'Cape Town', nx: 0.48, ny: 0.80, hue: 250, size: 0.6 },
+            { name: 'Nairobi',   nx: 0.56, ny: 0.58, hue: 38,  size: 0.5 },
+            { name: 'Tbilisi',   nx: 0.58, ny: 0.30, hue: 165, size: 0.7 },
+            { name: 'Chiang Mai', nx: 0.73, ny: 0.47, hue: 38, size: 0.8 },
+            { name: 'Ho Chi Minh', nx: 0.77, ny: 0.52, hue: 165, size: 0.7 },
+            { name: 'Sydney',    nx: 0.88, ny: 0.75, hue: 38,  size: 0.6 },
+            { name: 'SF',        nx: 0.08, ny: 0.33, hue: 165, size: 0.7 },
+            { name: 'Austin',    nx: 0.15, ny: 0.40, hue: 0,   size: 0.5 },
+            { name: 'Split',     nx: 0.49, ny: 0.30, hue: 250, size: 0.5 },
+            { name: 'Tulum',     nx: 0.16, ny: 0.47, hue: 165, size: 0.6 },
+            { name: 'Singapore', nx: 0.76, ny: 0.56, hue: 38,  size: 0.7 },
+            { name: 'KL',        nx: 0.75, ny: 0.54, hue: 250, size: 0.5 },
+        ];
+
+        // Popular nomad routes (index pairs)
+        const routes = [
+            [0,1],[1,2],[2,3],[0,4],[4,2],[3,5],[5,6],[6,7],[7,8],[7,9],
+            [9,10],[11,1],[11,12],[12,13],[13,14],[14,15],[5,17],[17,6],
+            [5,18],[7,19],[19,20],[8,21],[11,22],[22,23],[23,12],[13,25],
+            [20,26],[26,27],[7,26],[1,5],[0,11],[3,18],[6,8],[15,16],
+            [16,17],[4,0],[9,21],[22,11],[2,5],[12,14],[25,13]
+        ];
+
+        let screenCities = [];
+        let travelers = [];
+        let time = 0;
+        let pulsePhases = [];
+
+        function resize() {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+            // Map normalized coords to screen
+            screenCities = cities.map((c, i) => ({
+                x: c.nx * W,
+                y: c.ny * H,
+                hue: c.hue,
+                size: c.size,
+                name: c.name,
+                pulsePhase: pulsePhases[i] || (pulsePhases[i] = Math.random() * Math.PI * 2)
+            }));
+        }
+
+        // Traveler particles that move along routes
+        class Traveler {
+            constructor() { this.reset(); }
+            reset() {
+                const routeIdx = Math.floor(Math.random() * routes.length);
+                const route = routes[routeIdx];
+                this.fromIdx = route[0];
+                this.toIdx = route[1];
+                // Randomly reverse direction
+                if (Math.random() < 0.5) {
+                    [this.fromIdx, this.toIdx] = [this.toIdx, this.fromIdx];
+                }
+                this.progress = 0;
+                this.speed = 0.001 + Math.random() * 0.003;
+                this.hue = cities[this.fromIdx].hue;
+                this.trail = [];
+                this.trailLength = 12 + Math.floor(Math.random() * 10);
+            }
+            update() {
+                this.progress += this.speed;
+                if (this.progress >= 1) {
+                    this.reset();
+                    return;
+                }
+                const from = screenCities[this.fromIdx];
+                const to = screenCities[this.toIdx];
+                if (!from || !to) return;
+
+                // Curved path (quadratic bezier with midpoint offset for arc effect)
+                const t = this.progress;
+                const mx = (from.x + to.x) / 2;
+                const my = (from.y + to.y) / 2;
+                const dist = Math.hypot(to.x - from.x, to.y - from.y);
+                // Arc curves upward (negative y offset)
+                const perpX = -(to.y - from.y) / dist;
+                const perpY = (to.x - from.x) / dist;
+                const arcHeight = dist * 0.15;
+                const cx = mx + perpX * arcHeight;
+                const cy = my + perpY * arcHeight;
+
+                const x = (1-t)*(1-t)*from.x + 2*(1-t)*t*cx + t*t*to.x;
+                const y = (1-t)*(1-t)*from.y + 2*(1-t)*t*cy + t*t*to.y;
+
+                this.trail.push({ x, y });
+                if (this.trail.length > this.trailLength) this.trail.shift();
+            }
+            draw() {
+                if (this.trail.length < 2) return;
+                // Draw trail
+                for (let i = 1; i < this.trail.length; i++) {
+                    const alpha = (i / this.trail.length) * 0.6;
+                    const width = (i / this.trail.length) * 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(this.trail[i-1].x, this.trail[i-1].y);
+                    ctx.lineTo(this.trail[i].x, this.trail[i].y);
+                    ctx.strokeStyle = `hsla(${this.hue}, 80%, 65%, ${alpha})`;
+                    ctx.lineWidth = width;
+                    ctx.stroke();
+                }
+                // Draw head glow
+                const head = this.trail[this.trail.length - 1];
+                ctx.beginPath();
+                ctx.arc(head.x, head.y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${this.hue}, 80%, 70%, 0.8)`;
+                ctx.fill();
+            }
+        }
+
+        function init() {
+            resize();
+            travelers = Array.from({ length: 30 }, () => {
+                const t = new Traveler();
+                t.progress = Math.random(); // stagger start
+                return t;
+            });
+        }
+
+        function drawRoutes() {
+            for (const [i, j] of routes) {
+                const from = screenCities[i];
+                const to = screenCities[j];
+                if (!from || !to) continue;
+
+                const dist = Math.hypot(to.x - from.x, to.y - from.y);
+                const perpX = -(to.y - from.y) / dist;
+                const perpY = (to.x - from.x) / dist;
+                const arcHeight = dist * 0.15;
+                const cx = (from.x + to.x) / 2 + perpX * arcHeight;
+                const cy = (from.y + to.y) / 2 + perpY * arcHeight;
+
+                ctx.beginPath();
+                ctx.moveTo(from.x, from.y);
+                ctx.quadraticCurveTo(cx, cy, to.x, to.y);
+                ctx.strokeStyle = 'rgba(0, 212, 170, 0.04)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        }
+
+        function drawCities() {
+            for (let i = 0; i < screenCities.length; i++) {
+                const c = screenCities[i];
+                const pulse = Math.sin(time * 0.02 + c.pulsePhase) * 0.3 + 0.7;
+                const baseR = 2 + c.size * 2.5;
+
+                // Outer glow
+                const grad = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, baseR * 4);
+                grad.addColorStop(0, `hsla(${c.hue}, 80%, 60%, ${0.12 * pulse})`);
+                grad.addColorStop(1, 'transparent');
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, baseR * 4, 0, Math.PI * 2);
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                // Core dot
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, baseR * pulse, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${c.hue}, 80%, 65%, ${0.5 + pulse * 0.3})`;
+                ctx.fill();
+
+                // Bright center
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, baseR * 0.4 * pulse, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${c.hue}, 60%, 85%, ${0.7 + pulse * 0.3})`;
+                ctx.fill();
+            }
+        }
+
+        // Ambient floating particles near cities
+        const ambientParticles = [];
+        for (let i = 0; i < 80; i++) {
+            const cityIdx = Math.floor(Math.random() * cities.length);
+            ambientParticles.push({
+                cx: cities[cityIdx].nx,
+                cy: cities[cityIdx].ny,
+                offsetX: (Math.random() - 0.5) * 0.08,
+                offsetY: (Math.random() - 0.5) * 0.08,
+                speed: 0.0003 + Math.random() * 0.0008,
+                angle: Math.random() * Math.PI * 2,
+                radius: 0.5 + Math.random() * 1,
+                hue: cities[cityIdx].hue,
+                alpha: 0.1 + Math.random() * 0.2
+            });
+        }
+
+        function drawAmbient() {
+            for (const p of ambientParticles) {
+                p.angle += p.speed;
+                const drift = Math.sin(p.angle) * 0.02;
+                const x = (p.cx + p.offsetX + drift) * W;
+                const y = (p.cy + p.offsetY + Math.cos(p.angle * 0.7) * 0.015) * H;
+                const flicker = 0.5 + Math.sin(time * 0.03 + p.angle) * 0.5;
+                ctx.beginPath();
+                ctx.arc(x, y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${p.hue}, 70%, 60%, ${p.alpha * flicker})`;
+                ctx.fill();
+            }
+        }
+
+        function loop() {
+            ctx.fillStyle = 'rgba(6, 11, 20, 0.15)';
+            ctx.fillRect(0, 0, W, H);
+
+            drawRoutes();
+            drawAmbient();
+
+            for (const t of travelers) {
+                t.update();
+                t.draw();
+            }
+
+            drawCities();
+            time++;
+            requestAnimationFrame(loop);
+        }
+
+        window.addEventListener('resize', () => { resize(); });
+        init();
+        loop();
+    })();
+
+    // ─── Scroll Reveal ───
+    const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry, i) => {
+            if (entry.isIntersecting) {
+                setTimeout(() => {
+                    entry.target.classList.add('visible');
+                }, i * 80);
+                revealObserver.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll('.reveal, .feature-card, .step-card').forEach(el => revealObserver.observe(el));
+
+    // ─── Nav scroll state ───
+    window.addEventListener('scroll', () => {
+        document.querySelector('nav').classList.toggle('scrolled', window.scrollY > 50);
+    });
+
+    // ─── Counter Animation ───
+    const counterObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const el = entry.target;
+                const target = parseInt(el.dataset.target);
+                const suffix = el.dataset.suffix || '';
+                let current = 0;
+                const step = target / 40;
+                const timer = setInterval(() => {
+                    current += step;
+                    if (current >= target) {
+                        current = target;
+                        clearInterval(timer);
+                    }
+                    el.textContent = Math.floor(current) + suffix;
+                }, 30);
+                counterObserver.unobserve(el);
+            }
+        });
+    }, { threshold: 0.5 });
+
+    document.querySelectorAll('.counter-animate').forEach(el => counterObserver.observe(el));
+
+    // ─── FAQ Toggle ───
+    function toggleFaq(el) {
+        const item = el.parentElement;
+        item.classList.toggle('open');
+    }
+
+    // ─── Smooth scroll for anchor links ───
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+        a.addEventListener('click', e => {
+            e.preventDefault();
+            const target = document.querySelector(a.getAttribute('href'));
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    });
+    </script>
+</body>
+</html>
